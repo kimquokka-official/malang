@@ -168,13 +168,23 @@ requestAnimationFrame(frame);
 function sp(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)*SW/r.width,y:(e.clientY-r.top)*SH/r.height}}
 function nearest(p){let b=-1,bd=1e9;for(let i=0;i<NV;i++){if(anc[i]>.98)continue;const d=Math.hypot(pos[i*2]-p.x,pos[i*2+1]-p.y);if(d<bd){bd=d;b=i}}return bd<70?b:-1}
 let t0=0,lastP=null;
-cv.addEventListener('pointerdown',e=>{if(!ready||grabs.has(e.pointerId))return;const p=sp(e);const i=nearest(p);if(i<0)return;ac();
-  try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.classList.add('drag');$('hint').style.opacity=0;
+function down(id,p){if(!ready||grabs.has(id))return false;const i=nearest(p);if(i<0)return false;ac();
+  cv.classList.add('drag');$('hint').style.opacity=0;
   const g={rx:rest[i*2]+(p.x-pos[i*2]),ry:rest[i*2+1]+(p.y-pos[i*2+1]),sx:p.x-(pos[i*2]-rest[i*2]),sy:p.y-(pos[i*2+1]-rest[i*2+1]),s:150,speed:0,start:p,last:p,press:true,pr:0};
-  g.D={x:p.x-g.sx,y:p.y-g.sy};if(!grabs.size)maxNow=0;grabs.set(e.pointerId,g);t0=performance.now();ev('down');});
-cv.addEventListener('pointermove',e=>{const g=grabs.get(e.pointerId);if(!g)return;const p=sp(e);if(g.press){if(Math.hypot(p.x-g.start.x,p.y-g.start.y)<18)return;g.press=false;droneStart()}g.D={x:p.x-g.sx,y:p.y-g.sy};
-  const sp2=Math.hypot(p.x-g.last.x,p.y-g.last.y);g.speed=g.speed*.7+sp2*.3;g.last=p});
-function up(e){if(e&&e.pointerId!==undefined){release(e.pointerId)}else{for(const id of [...grabs.keys()])release(id)}}
+  g.D={x:p.x-g.sx,y:p.y-g.sy};if(!grabs.size)maxNow=0;grabs.set(id,g);t0=performance.now();ev('down');return true}
+function move(id,p){const g=grabs.get(id);if(!g)return;if(g.press){if(Math.hypot(p.x-g.start.x,p.y-g.start.y)<18)return;g.press=false;droneStart()}g.D={x:p.x-g.sx,y:p.y-g.sy};
+  const sp2=Math.hypot(p.x-g.last.x,p.y-g.last.y);g.speed=g.speed*.7+sp2*.3;g.last=p}
+// 마우스·펜
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(down(e.pointerId,sp(e))){try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;move(e.pointerId,sp(e))});
+// 터치: 손가락 여러 개 동시에 (아이폰 사파리 확대 제스처 막기)
+const tid=t=>'t'+t.identifier;
+cv.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)down(tid(t),sp(t))},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)move(tid(t),sp(t))},{passive:false});
+const tend=e=>{for(const t of e.changedTouches)release(tid(t))};
+cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+function up(e){if(e&&e.pointerId!==undefined){if(e.pointerType==='touch')return;release(e.pointerId)}else{for(const id of [...grabs.keys()])release(id)}}
 function release(id){const g=grabs.get(id);if(!g)return;const wasPress=g.press;
   grabs.delete(id);const anyPull=[...grabs.values()].some(x=>!x.press);if(!grabs.size)cv.classList.remove('drag');if(!anyPull)droneStop();
   if(wasPress){taps++;$('taps').textContent=taps;pop();
@@ -183,7 +193,7 @@ function release(id){const g=grabs.get(id);if(!g)return;const wasPress=g.press;
       vel[i*2]+=(Math.sign(dx)*260*w);vel[i*2+1]+=(420*w*a+180*a)}
     say(['어라리?','죽을래?','줘팬다!','냐옹이!'][(taps-1)%4])}
   else{if(anyPull)return;if(maxNow>60){pulls++;$('pulls').textContent=pulls}boing(maxNow);
-    say(maxNow>420?'늘어나버렸퀔!!':maxNow>220?'쭈우욱~!':maxNow>60?'뽀용~':'헤헤')}}
+    say(maxNow>420?'늘어나버렸픔!!':maxNow>220?'쭈우욱~!':maxNow>60?'뽀용~':'헤헤')}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
 addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',()=>up());document.addEventListener('visibilitychange',()=>up());
 cv.addEventListener('pointermove',e=>{if(grabs.has(e.pointerId)&&e.pointerType==='mouse'&&e.buttons===0)up(e)});
