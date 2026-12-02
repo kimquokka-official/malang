@@ -103,7 +103,7 @@ function tone(f0,f1,d,type,vol,delay,vib){const a=ac();if(!a||muted)return;const
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03)}
 function boing(s){ev('boing',s);const f=Math.min(520,240+s*.9);tone(f*1.6,f,.55,'sine',Math.min(.4,.15+s/900),0,[13,f*.18]);tone(f*3.2,f*2,.18,'sine',.08)}
 function pop(){ev('pop');tone(1100,520,.08,'sine',.35);tone(1600,1900,.12,'sine',.14,.06)}
-function droneStart(){const a=ac();if(!a||muted)return;const o=a.createOscillator(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
+function droneStart(){const a=ac();if(!a||muted||drone)return;const o=a.createOscillator(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
   o.type='triangle';o.frequency.value=180;l.frequency.value=7;lg.gain.value=10;l.connect(lg).connect(o.frequency);g.gain.value=.0001;o.connect(g).connect(a.destination);o.start();l.start();drone={o,g,l}}
 function droneSet(f,v){if(!drone)return;const t=AC.currentTime;drone.o.frequency.setTargetAtTime(f,t,.04);drone.g.gain.setTargetAtTime(v,t,.05)}
 function droneStop(){if(!drone)return;const d=drone;drone=null;const t=AC.currentTime;d.g.gain.setTargetAtTime(.0001,t,.03);d.o.stop(t+.2);d.l.stop(t+.2)}
@@ -138,12 +138,13 @@ function loadChar(i){const img=new Image();img.onload=()=>{gl.bindTexture(gl.TEX
   document.querySelectorAll('.pick button').forEach((b,j)=>b.classList.toggle('on',j===i))}
 
 // ---------- 물리 ----------
-let grab=null,D={x:0,y:0},best=100,pulls=0,taps=0,maxNow=0;
-function step(dt){const dragging=!!grab;const K=dragging?260:120,C=dragging?18:5.5;
+const grabs=new Map();let grab=null,best=100,pulls=0,taps=0,maxNow=0;
+function step(dt){const dragging=grabs.size>0;const K=dragging?260:120,C=dragging?18:5.5;const gs=[...grabs.values()];const n=gs.length;const gk=n>1?.12/n:.12;
   for(let i=0;i<NV;i++){const a=1-anc[i];let tx=rest[i*2],ty=rest[i*2+1];
-    if(dragging&&grab.press){const pr=grab.pr;const dx=rest[i*2]-grab.rx,dy=rest[i*2+1]-grab.ry;const w=Math.exp(-(dx*dx+dy*dy)/(2*120*120))*a;
-      tx+=(-dx*.28*w+(rest[i*2]-CX)*.07*a)*pr;ty+=(-dy*.28*w+(box.y+box.h-rest[i*2+1])*.09*a)*pr}
-    else if(dragging){const dx=rest[i*2]-grab.rx,dy=rest[i*2+1]-grab.ry;const w=Math.exp(-(dx*dx+dy*dy)/(2*grab.s*grab.s))*a;const g=.12*a;tx+=(w+g)*D.x;ty+=(w+g)*D.y}
+    for(const g of gs){const dx=rest[i*2]-g.rx,dy=rest[i*2+1]-g.ry;
+      if(g.press){const pr=g.pr;const w=Math.exp(-(dx*dx+dy*dy)/(2*120*120))*a;
+        tx+=(-dx*.28*w+(rest[i*2]-CX)*.07*a/n)*pr;ty+=(-dy*.28*w+(box.y+box.h-rest[i*2+1])*.09*a/n)*pr}
+      else{const w=Math.exp(-(dx*dx+dy*dy)/(2*g.s*g.s))*a;const gg=gk*a;tx+=(w+gg)*g.D.x;ty+=(w+gg)*g.D.y}}
     const ax=K*(tx-pos[i*2])-C*vel[i*2],ay=K*(ty-pos[i*2+1])-C*vel[i*2+1];
     vel[i*2]+=ax*dt;vel[i*2+1]+=ay*dt;pos[i*2]+=vel[i*2]*dt*a+0;pos[i*2+1]+=vel[i*2+1]*dt*a;
     if(a===0){pos[i*2]=rest[i*2];pos[i*2+1]=rest[i*2+1]}}}
@@ -152,7 +153,7 @@ function smooth(){for(let r=1;r<ROWS;r++)for(let c=1;c<COLS;c++){const i=r*(COLS
   for(const o of [1,-1,COLS+1,-(COLS+1)]){const j=i+o;const ex=(pos[j*2]-pos[i*2])-(rest[j*2]-rest[i*2]),ey=(pos[j*2+1]-pos[i*2+1])-(rest[j*2+1]-rest[i*2+1]);pos[i*2]+=ex*.02;pos[i*2+1]+=ey*.02}}}
 function stretchNow(){let m=0;for(let i=0;i<NV;i++){const dx=pos[i*2]-rest[i*2],dy=pos[i*2+1]-rest[i*2+1];const d=Math.hypot(dx,dy);if(d>m)m=d}return m}
 let last=performance.now();
-function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(grab&&grab.press)grab.pr=Math.min(1,grab.pr+dt/.12);
+function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;for(const g of grabs.values())if(g.press)g.pr=Math.min(1,g.pr+dt/.12);grab=null;for(const g of grabs.values())if(!g.press&&(!grab||g.speed>grab.speed))grab=g;
   if(ready){for(let s=0;s<3;s++)step(dt/3);smooth();
     const m=stretchNow();if(grab&&!grab.press){maxNow=Math.max(maxNow,m);const pct=Math.round(100+m/box.h*100);if(pct>best){best=pct;$('best').textContent=best+'%'}
       const df=170+m*1.1,dv=Math.min(.16,.03+grab.speed*.004);droneSet(df,dv);window.__ev.push(['drone',Date.now(),df,dv])}
@@ -167,24 +168,25 @@ requestAnimationFrame(frame);
 function sp(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)*SW/r.width,y:(e.clientY-r.top)*SH/r.height}}
 function nearest(p){let b=-1,bd=1e9;for(let i=0;i<NV;i++){if(anc[i]>.98)continue;const d=Math.hypot(pos[i*2]-p.x,pos[i*2+1]-p.y);if(d<bd){bd=d;b=i}}return bd<70?b:-1}
 let t0=0,lastP=null;
-cv.addEventListener('pointerdown',e=>{if(!ready)return;const p=sp(e);const i=nearest(p);if(i<0)return;ac();
-  cv.setPointerCapture(e.pointerId);cv.classList.add('drag');$('hint').style.opacity=0;
-  grab={rx:rest[i*2]+(p.x-pos[i*2]),ry:rest[i*2+1]+(p.y-pos[i*2+1]),sx:p.x-(pos[i*2]-rest[i*2]),sy:p.y-(pos[i*2+1]-rest[i*2+1]),s:150,speed:0,start:p,press:true,pr:0};
-  D={x:p.x-grab.sx,y:p.y-grab.sy};maxNow=0;t0=performance.now();lastP=p;ev('down');});
-cv.addEventListener('pointermove',e=>{if(!grab)return;const p=sp(e);if(grab.press){if(Math.hypot(p.x-grab.start.x,p.y-grab.start.y)<18)return;grab.press=false;droneStart()}D={x:p.x-grab.sx,y:p.y-grab.sy};
-  const sp2=Math.hypot(p.x-lastP.x,p.y-lastP.y);grab.speed=grab.speed*.7+sp2*.3;lastP=p});
-function up(e){if(!grab)return;const p=lastP||grab.start;const wasPress=grab.press;
-  const g=grab;grab=null;cv.classList.remove('drag');droneStop();
+cv.addEventListener('pointerdown',e=>{if(!ready||grabs.has(e.pointerId))return;const p=sp(e);const i=nearest(p);if(i<0)return;ac();
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.classList.add('drag');$('hint').style.opacity=0;
+  const g={rx:rest[i*2]+(p.x-pos[i*2]),ry:rest[i*2+1]+(p.y-pos[i*2+1]),sx:p.x-(pos[i*2]-rest[i*2]),sy:p.y-(pos[i*2+1]-rest[i*2+1]),s:150,speed:0,start:p,last:p,press:true,pr:0};
+  g.D={x:p.x-g.sx,y:p.y-g.sy};if(!grabs.size)maxNow=0;grabs.set(e.pointerId,g);t0=performance.now();ev('down');});
+cv.addEventListener('pointermove',e=>{const g=grabs.get(e.pointerId);if(!g)return;const p=sp(e);if(g.press){if(Math.hypot(p.x-g.start.x,p.y-g.start.y)<18)return;g.press=false;droneStart()}g.D={x:p.x-g.sx,y:p.y-g.sy};
+  const sp2=Math.hypot(p.x-g.last.x,p.y-g.last.y);g.speed=g.speed*.7+sp2*.3;g.last=p});
+function up(e){if(e&&e.pointerId!==undefined){release(e.pointerId)}else{for(const id of [...grabs.keys()])release(id)}}
+function release(id){const g=grabs.get(id);if(!g)return;const wasPress=g.press;
+  grabs.delete(id);const anyPull=[...grabs.values()].some(x=>!x.press);if(!grabs.size)cv.classList.remove('drag');if(!anyPull)droneStop();
   if(wasPress){taps++;$('taps').textContent=taps;pop();
     // 톡: 눌린 자리 쪽으로 쏙 들어갔다가 말랑
     for(let i=0;i<NV;i++){const a=1-anc[i];const dx=rest[i*2]-g.rx,dy=rest[i*2+1]-g.ry;const w=Math.exp(-(dx*dx+dy*dy)/(2*110*110))*a;
       vel[i*2]+=(Math.sign(dx)*260*w);vel[i*2+1]+=(420*w*a+180*a)}
     say(['어라리?','죽을래?','줘팬다!','냐옹이!'][(taps-1)%4])}
-  else{if(maxNow>60){pulls++;$('pulls').textContent=pulls}boing(maxNow);
+  else{if(anyPull)return;if(maxNow>60){pulls++;$('pulls').textContent=pulls}boing(maxNow);
     say(maxNow>420?'늘어나버렸퀔!!':maxNow>220?'쭈우욱~!':maxNow>60?'뽀용~':'헤헤')}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
-addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',up);document.addEventListener('visibilitychange',up);document.documentElement.addEventListener('pointerleave',up);
-cv.addEventListener('pointermove',e=>{if(grab&&e.pointerType==='mouse'&&e.buttons===0)up(e)});
+addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);addEventListener('blur',()=>up());document.addEventListener('visibilitychange',()=>up());
+cv.addEventListener('pointermove',e=>{if(grabs.has(e.pointerId)&&e.pointerType==='mouse'&&e.buttons===0)up(e)});
 let bt;function say(t){const b=$('bubble');b.textContent=t;
   b.style.left=CX+'px';b.style.top=(box.y+20)+'px';b.classList.add('show');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('show'),1100)}
 
@@ -193,7 +195,7 @@ CHARS.forEach((c,i)=>{const b=document.createElement('button');b.id='ch'+i;b.set
 $('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'소리 꺼짐':'소리 켜짐';$('sound').setAttribute('aria-pressed',String(!muted));if(!muted)pop()};
 // ---------- 공유 ----------
 // 배포한 주소가 생기면 아래에 넣으면 그 주소로 공유돼요. 비워두면 지금 열린 페이지 주소를 써요.
-const SHARE_URL='';
+const SHARE_URL='https://kimquokka-official.github.io/malang/';
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),1800)}
 function copyText(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
   return new Promise((res,rej)=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
