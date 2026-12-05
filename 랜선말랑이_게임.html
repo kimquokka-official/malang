@@ -103,6 +103,10 @@ function loadVoices(){const a=AC;if(!a||vLoading)return;vLoading=true;
   for(const k in VOICE){const b=atob(VOICE[k].split(',')[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
     a.decodeAudioData(u.buffer,buf=>{VBUF[k]=buf},()=>{})}}
 try{AC=new (window.AudioContext||window.webkitAudioContext)();loadVoices()}catch(e){}
+// 갤럭시·아이폰: 소리는 손을 땼 때(터치 끝)에만 켤 수 있어서, 첫 터치·클릭마다 소리를 깨워요
+function unlock(){const a=ac();if(!a)return;if(a.state!=='running'){a.resume().catch(()=>{})}
+  try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(_){}}
+['touchstart','touchend','pointerdown','pointerup','click','keydown'].forEach(n=>document.addEventListener(n,unlock,{capture:true,passive:true}));
 function voice(k){const a=ac();if(!a||muted||!VBUF[k])return;if(vSrc){try{vSrc.stop()}catch(_){}}
   const s=a.createBufferSource(),g=a.createGain();g.gain.value=1;s.buffer=VBUF[k];s.connect(g).connect(a.destination);s.start();vSrc=s;ev('voice',k)}
 
