@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>김쿼카 랜선 말랑이</title>
+<title>김쿼카 줘패기</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <style>
 [hidden]{display:none!important}
@@ -81,7 +81,7 @@ h1 span{display:block;color:var(--accent)}
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="start"><img id="startImg" alt="김쿼카"><h2>김쿼카 <span>줘패기</span></h2><p>🔊 소리를 꼭 켜주세요!</p><button class="btn" id="startBtn">게임 시작하기</button></div>
   <div class="side">
-    <header><h1>김쿼카 랜선 <span>말랑이</span></h1><p class="sub">잡아당기면 쭉, 꾹 누르면 말랑!</p></header>
+    <header><h1>김쿼카 <span>줘패기</span></h1><p class="sub">잡아당기면 쭉, 꾹 누르면 말랑!</p></header>
     <div class="gap"></div>
     <div class="stats">
       <div class="stat"><b id="best">100%</b><small>최고로 늘린 길이</small></div>
@@ -236,8 +236,8 @@ function copyText(t){if(navigator.clipboard&&window.isSecureContext)return navig
   return new Promise((res,rej)=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
     try{document.execCommand('copy')?res():rej()}catch(e){rej(e)}finally{ta.remove()}})}
 $('share').onclick=async()=>{ac();pop();const url=SHARE_URL||location.href;
-  const text='김쿼카를 '+best+'%까지 쭉~ 늘렸퀔! 너도 해봐 🐹 #김쿼카 #랜선말랑이';
-  if(navigator.share){try{await navigator.share({title:'김쿼카 랜선 말랑이',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const text='김쿼카를 '+best+'%까지 쭉~ 늘렸퀔! 너도 해봐 🐹 #김쿼카 #김쿼카줘패기';
+  if(navigator.share){try{await navigator.share({title:'김쿼카 줘패기',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await copyText(text+'\n'+url);toast('링크를 복사했어요! 친구한테 붙여넣어 주세요')}catch(e){toast('공유가 안 되는 화면이에요. 주소창 링크를 복사해 주세요')}};
 $('reset').onclick=()=>{best=100;pulls=0;taps=0;$('best').textContent='100%';$('pulls').textContent=0;$('taps').textContent=0;pop()};
 $('startImg').src=CHARS[0].src;
